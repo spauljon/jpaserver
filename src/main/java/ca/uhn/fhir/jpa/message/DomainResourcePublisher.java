@@ -10,7 +10,7 @@ import io.nats.client.JetStream;
 import io.nats.client.JetStreamApiException;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
-import org.hl7.fhir.r4.model.Observation;
+import org.hl7.fhir.r4.model.DomainResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,27 +20,28 @@ import java.util.Map;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Optional.ofNullable;
 
-public class ObservationPublisher {
-    private static final Logger LOGGER = LoggerFactory.getLogger(ObservationPublisher.class);
+public class DomainResourcePublisher {
+    private static final Logger LOGGER = LoggerFactory.getLogger(DomainResourcePublisher.class);
 
     private static final String OPERATION = "op";
-    private static final String OBSERVATION = "observation";
+    private static final String RESOURCE_TYPE = "resourceType";
+    private static final String RESOURCE = "resource";
 
     private final JetStream js;
     private final String subject;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final IParser parser;
 
-    public ObservationPublisher(@Nonnull final JetStream js,
-                                @Nonnull final String subject) {
+    public DomainResourcePublisher(@Nonnull final JetStream js,
+                                   @Nonnull final String subject) {
         this.js = js;
         this.subject = subject;
         this.parser = FhirContext.forR4().newJsonParser();
     }
 
-    public void publish(@Nonnull final Observation obs,
+    public void publish(@Nonnull final DomainResource domainResource,
                         @Nonnull final OperationTypeEnum operation) {
-        ofNullable(toEvent(obs, operation))
+        ofNullable(toEvent(domainResource, operation))
                 .map(this::encodeEvent)
                 .ifPresent(this::publishEvent);
     }
@@ -65,11 +66,12 @@ public class ObservationPublisher {
     }
 
     @Nullable
-    private Map<String, Object> toEvent(@Nonnull final Observation o,
+    private Map<String, Object> toEvent(@Nonnull final DomainResource domainResource,
                                         @Nonnull final OperationTypeEnum operation) {
         try {
             return Map.of(OPERATION, operation.name().toLowerCase(),
-                          OBSERVATION, parser.encodeResourceToString(o));
+                          RESOURCE_TYPE, domainResource.getResourceType().name(),
+                          RESOURCE, parser.encodeResourceToString(domainResource));
         } catch (final DataFormatException e) {
             LOGGER.error("json serialization error; forgoing NATS publish operation", e);
         }

@@ -11,19 +11,19 @@ variable "nats_credentials_file" {
 }
 
 variable "fhir_subject" {
-  description = "Subject for Observation vector writes"
+  description = "Subject for a FHIR RAG resource pipeline"
   type        = string
-  default     = "fhir.obs.vector"
+  default     = "fhir.rag.resources"
 }
 
 variable "stream_name" {
   description = "JetStream stream name for FHIR events"
   type        = string
-  default     = "FHIR"
+  default     = "fhir"
 }
 
 variable "durable_name" {
-  description = "Durable consumer name for the vector worker"
+  description = "Durable consumer name for the rag worker"
   type        = string
-  default     = "vecdb"
+  default     = "fhir-rag-consumer"
 }

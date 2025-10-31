@@ -10,12 +10,12 @@
     ]
   },
   "resourceType": "Subscription",
-  "criteria": "Observation?",
+  "criteria": "[Patient,Observation,Encounter,Condition,Procedure,MedicationRequest,MedicationAdministration,Practitioner,Location,Organization]",
   "reason": "Sync Observations to Vector Embeddings",
   "status": "active",
   "channel": {
     "type": "message",
-    "endpoint": "channel:fhirObservation",
+    "endpoint": "channel:fhirRag",
     "payload": "application/fhir+json",
     "extension": [
       {

@@ -420,6 +420,6 @@ hapi:
     # -------------------------------------------------------------------------------
     # lastn_enabled: true
 nats:
-  channel: fhirObservation
+  channel: fhirRag
   url: nats://127.0.0.1:4222
-  subject: fhir.obs.vector
+  subject: fhir.rag.resources

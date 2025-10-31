@@ -1,7 +1,7 @@
 # FHIR stream: persists Observation upserts
 resource "jetstream_stream" "fhir" {
   name             = var.stream_name
-  subjects         = [var.fhir_subject] # can be ["fhir.obs.*"] if you plan more
+  subjects         = [var.fhir_subject] # can be ["fhir.rag.*"] if you plan more
   retention        = "workqueue"        # remove once any consumer acks
   storage          = "file"
   replicas         = 1 # set 3 in production clusters
@@ -12,8 +12,8 @@ resource "jetstream_stream" "fhir" {
 
 # DLQ stream for poison messages
 resource "jetstream_stream" "dlq" {
-  name      = "FHIR_DLQ"
-  subjects  = ["fhir.obs.dlq"]
+  name      = "fhir-dlq"
+  subjects  = ["fhir.rag.dlq"]
   retention = "limits" # keep until limits/age hit
   storage   = "file"
   replicas  = 1
@@ -21,7 +21,7 @@ resource "jetstream_stream" "dlq" {
 }
 
 # Durable pull consumer for the vector worker
-resource "jetstream_consumer" "vecdb" {
+resource "jetstream_consumer" "fhir-rag-consumer" {
   stream_id    = jetstream_stream.fhir.id
   durable_name = var.durable_name
 

@@ -8,7 +8,7 @@ import io.nats.client.Connection;
 import io.nats.client.JetStream;
 import io.nats.client.Nats;
 import io.nats.client.Options;
-import org.hl7.fhir.r4.model.Observation;
+import org.hl7.fhir.r4.model.DomainResource;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +27,7 @@ public class NatsConfig {
     private final FhirContext fhirContext = forR4();
 
     @Bean
-    public SubscribableChannel fhirObservation(
+    public SubscribableChannel fhirRag(
             @Nonnull final LinkedBlockingChannelFactory factory,
             @Value("${nats.channel}") String channel) {
         return Optional.of(factory.getOrCreateProducer(
@@ -64,21 +64,22 @@ public class NatsConfig {
      */
     @Bean
     public InitializingBean bindFhirObservationToNats(
-            @Nonnull @Qualifier("fhirObservation") final SubscribableChannel channel,
+            @Nonnull @Qualifier("fhirRag") final SubscribableChannel channel,
             @Nonnull final JetStream js,
             @Value("${nats.subject}") String subject) {
-        final var publisher = new ObservationPublisher(js, subject);
+        final var publisher = new DomainResourcePublisher(js, subject);
 
         return () -> channel.subscribe(message -> {
             Optional.of(message.getPayload())
                     .filter(ResourceModifiedMessage.class::isInstance)
                     .map(ResourceModifiedMessage.class::cast)
                     .map(p -> p.getResource(fhirContext))
-                    .filter(Observation.class::isInstance)
-                    .map(Observation.class::cast)
-                    .ifPresent(o -> publisher
-                            .publish(o, ((ResourceModifiedMessage) message.getPayload())
-                                    .getOperationType()));
+                    .filter(DomainResource.class::isInstance)
+                    .map(DomainResource.class::cast)
+                    .ifPresent(domainResource -> publisher
+                            .publish(domainResource,
+                                     ((ResourceModifiedMessage) message.getPayload())
+                                             .getOperationType()));
         });
     }
 }
